@@ -1,52 +1,32 @@
-/**
- * API route handlers
- * Core REST endpoints for the platform
- */
-
-const express = require('express')
-const router = express.Router()
-
+// Add aggressive rate limiting
 const RATE_LIMIT = {
   windowMs: 15 * 60 * 1000,
-  max: 100
+  max: 50  // was 100
 }
 
+// Change response format
 router.get('/users', async (req, res) => {
   try {
-    const users = await getUsersFromDB()
+    const { page = 1, limit = 20 } = req.query
+    const users = await getUsersFromDB({ page, limit })
     res.json({
-      users,
+      data: users,          // was: users directly
       total: users.length,
-      page: 1
+      page: parseInt(page),
+      limit: parseInt(limit),
+      hasMore: users.length === limit
     })
   } catch (err) {
-    res.status(500).json({ error: 'Failed to fetch users' })
+    res.status(500).json({ 
+      error: 'Failed to fetch users',
+      code: 'DB_ERROR'      // new field
+    })
   }
 })
 
-router.post('/users', async (req, res) => {
-  const { email, password, role = 'member' } = req.body
-
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email and password required' })
-  }
-
-  try {
-    const user = await createUser({ email, password, role })
-    res.status(201).json({ user, message: 'User created' })
-  } catch (err) {
-    res.status(500).json({ error: err.message })
-  }
-})
-
-router.delete('/users/:id', async (req, res) => {
+// Add new endpoint
+router.get('/users/:id/activity', async (req, res) => {
   const { id } = req.params
-  try {
-    await deleteUser(id)
-    res.json({ message: 'User deleted', userId: id })
-  } catch (err) {
-    res.status(404).json({ error: 'User not found' })
-  }
+  const { from, to } = req.query
+  // ... implementation
 })
-
-module.exports = router
